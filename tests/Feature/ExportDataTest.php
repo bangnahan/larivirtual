@@ -191,8 +191,8 @@ class ExportDataTest extends TestCase
         $this->assertEquals('2', $csvLine[9]); // 2 tiket
         $this->assertEquals('1', $csvLine[10]); // 1 addon
         $this->assertStringContainsString('2x Race Pack', $csvLine[11]);
-        $this->assertStringContainsString('10K Virtual Run(M)', $csvLine[11]);
-        $this->assertStringContainsString('10K Virtual Run(L)', $csvLine[11]);
+        $this->assertStringContainsString('10K Virtual Run(M - Lengan Pendek)', $csvLine[11]);
+        $this->assertStringContainsString('10K Virtual Run(L - Lengan Pendek)', $csvLine[11]);
         $this->assertStringContainsString('Soft Flask 500ml', $csvLine[11]);
         $this->assertEquals('SPX Express', $csvLine[12]);
         $this->assertEquals('SPXID0987654321', $csvLine[15]);

@@ -114,9 +114,16 @@ class Order extends Model
         if ($ticketCount > 0) {
             $jerseyList = $this->participants->map(function ($p) {
                 $cat = $p->category?->name ?? 'Tiket';
-                $size = $p->jerseySize?->size_name ?? '-';
+                $hasJersey = $p->getsEventJersey() || $p->getsFinisherJersey() || (bool) $p->jersey_size_id;
 
-                return "{$cat}({$size})";
+                if (! $hasJersey) {
+                    return "{$cat}(-)";
+                }
+
+                $size = $p->jerseySize?->size_name ?? '-';
+                $sleeve = $p->jersey_type_label;
+
+                return "{$cat}({$size} - {$sleeve})";
             })->implode(', ');
 
             $parts[] = "{$ticketCount}x Race Pack [{$jerseyList}]";

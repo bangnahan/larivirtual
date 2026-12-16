@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\EventResource\Pages\EditEvent;
+use App\Filament\Resources\OrderResource;
 use App\Jobs\SendPaymentPendingEmailJob;
 use App\Jobs\SendTicketEmailJob;
 use App\Models\Event;
@@ -865,5 +866,93 @@ class SystemAuditFixesTest extends TestCase
 
         $this->assertStringContainsString('Jl. Senopati No. 12 RT 01 RW 02', $csvContent);
         $this->assertStringContainsString('KEBAYORAN BARU, JAKARTA SELATAN', $csvContent);
+    }
+
+    public function test_spx_manifest_package_contents_summary_includes_jersey_sleeve_type(): void
+    {
+        $sizeL = JerseySize::create([
+            'event_id' => $this->event->id,
+            'size_name' => 'L',
+            'gender_type' => 'unisex',
+            'chest_width_cm' => 52,
+            'body_length_cm' => 72,
+            'is_unlimited' => true,
+        ]);
+
+        $catJersey = EventCategory::create([
+            'event_id' => $this->event->id,
+            'name' => 'Jersey Event + Medali',
+            'distance_km' => 10,
+            'normal_price' => 200000,
+            'includes_medal' => true,
+            'includes_jersey' => true,
+        ]);
+
+        $catMedalOnly = EventCategory::create([
+            'event_id' => $this->event->id,
+            'name' => 'Medali Only',
+            'distance_km' => 10,
+            'normal_price' => 100000,
+            'includes_medal' => true,
+            'includes_jersey' => false,
+        ]);
+
+        $order = Order::create([
+            'event_id' => $this->event->id,
+            'order_code' => 'JLTX-SPX-SLEEVE',
+            'customer_name' => 'SPX Tester',
+            'customer_email' => 'spx@runner.com',
+            'customer_phone' => '08123456789',
+            'subtotal' => 500000,
+            'grand_total' => 500000,
+            'status' => 'paid',
+        ]);
+
+        Participant::create([
+            'order_id' => $order->id,
+            'event_category_id' => $catJersey->id,
+            'jersey_size_id' => $sizeL->id,
+            'jersey_type' => 'long',
+            'full_name' => 'Runner Long',
+            'bib_number' => '1001',
+            'gender' => 'male',
+            'phone' => '08123456789',
+        ]);
+
+        Participant::create([
+            'order_id' => $order->id,
+            'event_category_id' => $catJersey->id,
+            'jersey_size_id' => $sizeL->id,
+            'jersey_type' => 'singlet',
+            'full_name' => 'Runner Singlet',
+            'bib_number' => '1002',
+            'gender' => 'female',
+            'phone' => '08123456788',
+        ]);
+
+        Participant::create([
+            'order_id' => $order->id,
+            'event_category_id' => $catMedalOnly->id,
+            'full_name' => 'Runner Medal',
+            'bib_number' => '1003',
+            'gender' => 'male',
+            'phone' => '08123456787',
+        ]);
+
+        $summary = $order->getPackageContentsSummary();
+
+        $this->assertStringContainsString('Jersey Event + Medali(L - Lengan Panjang)', $summary);
+        $this->assertStringContainsString('Jersey Event + Medali(L - Singlet (Tanpa Lengan))', $summary);
+        $this->assertStringContainsString('Medali Only(-)', $summary);
+
+        // Verifikasi output baris CSV writeSpxCsvRow
+        $stream = fopen('php://memory', 'r+');
+        OrderResource::writeSpxCsvRow($stream, $order);
+        rewind($stream);
+        $csvRow = stream_get_contents($stream);
+        fclose($stream);
+
+        $this->assertStringContainsString('Jersey Event + Medali(L - Lengan Panjang)', $csvRow);
+        $this->assertStringContainsString('Jersey Event + Medali(L - Singlet (Tanpa Lengan))', $csvRow);
     }
 }
