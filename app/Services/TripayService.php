@@ -394,6 +394,8 @@ class TripayService
 
     /**
      * Buat transaksi pembayaran closed payment ke Tripay
+     *
+     * @throws Exception Jika Tripay gagal dihubungi atau menolak transaksi
      */
     public function createTransaction(Order $order, string $paymentMethod): array
     {
@@ -414,6 +416,10 @@ class TripayService
                 'checkout_url' => $mockCheckoutUrl,
                 'expired_time' => $order->expired_at->timestamp,
             ];
+        }
+
+        if ($this->shouldUseMockTransaction()) {
+            return $this->createMockTransaction($order, $paymentMethod);
         }
 
         $merchantRef = $order->order_code;
@@ -454,7 +460,7 @@ class TripayService
         try {
             $response = Http::withHeaders([
                 'Authorization' => 'Bearer '.$this->apiKey,
-            ])->retry(2, 1000)->timeout(25)->post("{$this->baseUrl}/transaction/create", $payload);
+            ])->retry(2, 1000, throw: false)->timeout(25)->post("{$this->baseUrl}/transaction/create", $payload);
 
             if ($response->successful() && $response->json('success') === true) {
                 $data = $response->json('data');
@@ -490,18 +496,28 @@ class TripayService
                 'response' => $response->json() ?? $response->body(),
             ]);
 
-            // Jika ada API Key yang dikonfigurasi, laporkan error sebenarnya dari Tripay agar tidak diam-diam tertutup data mock
-            if (! empty($this->apiKey) && ! str_starts_with($this->apiKey, 'MOCK')) {
-                throw new Exception("Tripay Gateway: {$errorMessage}. Periksa Kredensial Tripay (API Key, Private Key, atau Merchant Code) di .env.");
-            }
+            throw new Exception("Tripay Gateway: {$errorMessage}");
         } catch (Exception $e) {
             Log::error('Tripay exception: '.$e->getMessage());
-            if (str_starts_with($e->getMessage(), 'Tripay Gateway:')) {
-                throw $e;
-            }
-        }
 
-        // Sandbox fallback HANYA jika TRIPAY_API_KEY kosong (mode offline development)
+            throw $e;
+        }
+    }
+
+    /**
+     * Data mock hanya untuk development offline (API key kosong / MOCK), tidak pernah di production
+     */
+    protected function shouldUseMockTransaction(): bool
+    {
+        return ! app()->isProduction()
+            && (empty($this->apiKey) || str_starts_with($this->apiKey, 'MOCK'));
+    }
+
+    /**
+     * Buat transaksi tiruan untuk development offline
+     */
+    protected function createMockTransaction(Order $order, string $paymentMethod): array
+    {
         $isQris = str_starts_with($paymentMethod, 'QRIS');
         $isRetail = in_array($paymentMethod, ['ALFAMART', 'INDOMARET', 'ALFAMIDI']);
         $isEwallet = in_array($paymentMethod, ['OVO', 'DANA', 'SHOPEEPAY']);

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Order;
+use App\Services\OrderManagementService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -11,14 +12,13 @@ class ReleaseExpiredOrdersCommand extends Command
 {
     protected $signature = 'jelatix:release-expired-orders';
 
-    protected $description = 'Batalkan order tertunda yang melebihi batas waktu (hold kuota) dan pulihkan kuota tiket serta ukuran jersey';
+    protected $description = 'Batalkan order tertunda yang melebihi batas waktu (hold kuota) dan pulihkan kuota tiket, ukuran jersey, serta add-on';
 
-    public function handle(): int
+    public function handle(OrderManagementService $orderManagementService): int
     {
         $expiredOrders = Order::where('status', 'pending')
             ->whereNotNull('expired_at')
             ->where('expired_at', '<', now())
-            ->with(['participants.category', 'participants.jerseySize'])
             ->get();
 
         if ($expiredOrders->isEmpty()) {
@@ -30,7 +30,7 @@ class ReleaseExpiredOrdersCommand extends Command
         $releasedCount = 0;
 
         foreach ($expiredOrders as $order) {
-            DB::transaction(function () use ($order, &$releasedCount) {
+            DB::transaction(function () use ($order, $orderManagementService, &$releasedCount) {
                 $order = Order::where('id', $order->id)->lockForUpdate()->first();
 
                 if ($order->status !== 'pending') {
@@ -39,15 +39,8 @@ class ReleaseExpiredOrdersCommand extends Command
 
                 $order->update(['status' => 'expired']);
 
-                // Kembalikan kuota kategori dan stok ukuran jersey ke publik
-                foreach ($order->participants as $participant) {
-                    if ($participant->category) {
-                        $participant->category->decrement('slots_taken', 1);
-                    }
-                    if ($participant->jerseySize) {
-                        $participant->jerseySize->decrement('allocated_stock', 1);
-                    }
-                }
+                // Kembalikan kuota kategori, stok ukuran jersey, dan stok add-on ke publik
+                $orderManagementService->releaseSlotsAndStock($order);
 
                 $releasedCount++;
             });

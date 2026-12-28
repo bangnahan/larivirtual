@@ -647,7 +647,19 @@ class PublicRegistrationController extends Controller
             });
 
             // Request transaksi ke Tripay
-            $tripayData = $this->tripayService->createTransaction($order, $request->input('payment_method'));
+            try {
+                $tripayData = $this->tripayService->createTransaction($order, $request->input('payment_method'));
+            } catch (Exception $e) {
+                // Batalkan order agar kuota & stok kembali, dan pembeli tidak memegang tagihan tanpa kode bayar
+                app(OrderManagementService::class)->updateStatus(
+                    order: $order,
+                    newStatus: 'failed',
+                    reason: 'Gagal membuat transaksi Tripay: '.$e->getMessage(),
+                    adminName: 'Sistem Checkout'
+                );
+
+                throw new Exception('Mohon maaf, pembayaran belum dapat diproses dan pesanan Anda dibatalkan. Silakan coba lagi beberapa saat atau pilih metode pembayaran lain.', previous: $e);
+            }
 
             // Hapus data session pemesanan HANYA SETELAH request ke Tripay sukses
             session()->forget(["event_{$event->id}_tickets", "event_{$event->id}_addons"]);

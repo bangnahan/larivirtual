@@ -355,4 +355,17 @@ class Event extends Model
 
         return true;
     }
+
+    public function registrationStatusLabel(): string
+    {
+        if ($this->isRegistrationOpen()) {
+            return 'Pendaftaran Dibuka';
+        }
+
+        if ($this->status === 'published' && $this->registration_open_date?->isFuture()) {
+            return 'Pendaftaran Segera Dibuka';
+        }
+
+        return 'Pendaftaran Ditutup';
+    }
 }

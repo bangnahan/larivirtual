@@ -28,6 +28,7 @@ Route::post('/orders/{order_code}/resend-ticket', [PublicRegistrationController:
 // Fitur Mandiri Pelari: Cek Tiket & Unduh E-Ticket / E-BIB
 Route::get('/cek-tiket', [PublicTicketController::class, 'index'])->name('public.ticket.index');
 Route::post('/cek-tiket', [PublicTicketController::class, 'search'])->name('public.ticket.search');
+Route::redirect('/ticket', '/cek-tiket');
 Route::get('/ticket/{token}/download', [PublicTicketController::class, 'downloadPdf'])->name('public.ticket.download');
 Route::get('/ebib/{token}/download', [PublicTicketController::class, 'downloadEbibPdf'])->name('public.ebib.download');
 

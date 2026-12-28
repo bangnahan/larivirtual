@@ -47,7 +47,7 @@ class SiteSettingsPage extends Page implements HasForms
             'top_bar_badge' => (string) SiteSetting::get('top_bar_badge', 'LIVE'),
             'top_bar_message' => (string) SiteSetting::get('top_bar_message', 'Pendaftaran Bhinneka Virtual Run 42K Masih Dibuka! Lari bisa dicicil s.d 31 Des 2026.'),
             'top_bar_button_text' => (string) SiteSetting::get('top_bar_button_text', 'Cek Nomor E-BIB Anda'),
-            'top_bar_button_url' => (string) SiteSetting::get('top_bar_button_url', '/ticket'),
+            'top_bar_button_url' => (string) SiteSetting::get('top_bar_button_url', '/cek-tiket'),
         ]);
     }
 
@@ -79,7 +79,7 @@ class SiteSettingsPage extends Page implements HasForms
 
                             Forms\Components\TextInput::make('top_bar_button_url')
                                 ->label('Link / URL Tombol Kanan')
-                                ->placeholder('Contoh: /ticket atau https://...')
+                                ->placeholder('Contoh: /cek-tiket atau https://...')
                                 ->live(),
                         ]),
 

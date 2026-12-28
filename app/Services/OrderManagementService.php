@@ -131,7 +131,7 @@ class OrderManagementService
     /**
      * Kurangi kuota yang diambil (kembalikan kuota lomba & stok kaos/add-on)
      */
-    protected function releaseSlotsAndStock(Order $order): void
+    public function releaseSlotsAndStock(Order $order): void
     {
         foreach ($order->participants as $participant) {
             if ($participant->category && $participant->category->slots_taken > 0) {
@@ -143,8 +143,8 @@ class OrderManagementService
         }
 
         foreach ($order->addons as $addonItem) {
-            if ($addonItem->eventAddon && $addonItem->eventAddon->allocated_stock >= $addonItem->quantity) {
-                $addonItem->eventAddon->decrement('allocated_stock', $addonItem->quantity);
+            if ($addonItem->addon && $addonItem->addon->allocated_stock >= $addonItem->quantity) {
+                $addonItem->addon->decrement('allocated_stock', $addonItem->quantity);
             }
         }
     }
@@ -164,8 +164,8 @@ class OrderManagementService
         }
 
         foreach ($order->addons as $addonItem) {
-            if ($addonItem->eventAddon) {
-                $addonItem->eventAddon->increment('allocated_stock', $addonItem->quantity);
+            if ($addonItem->addon) {
+                $addonItem->addon->increment('allocated_stock', $addonItem->quantity);
             }
         }
     }

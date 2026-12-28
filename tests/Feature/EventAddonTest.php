@@ -257,4 +257,32 @@ class EventAddonTest extends TestCase
         $invoiceResponse->assertSee('Subtotal Add-on &amp; Merchandise', false);
         $invoiceResponse->assertSee('Rp 255.000');
     }
+
+    public function test_expired_order_restores_addon_stock(): void
+    {
+        $this->addonPin->update(['allocated_stock' => 5]);
+        $order = Order::create([
+            'event_id' => $this->event->id,
+            'order_code' => 'JLTX-ADDON-EXPIRED',
+            'customer_name' => 'Pembeli Batal',
+            'customer_email' => 'batal@example.test',
+            'customer_phone' => '08123456789',
+            'grand_total' => 75000,
+            'status' => 'pending',
+            'expired_at' => now()->subMinute(),
+        ]);
+        OrderAddon::create([
+            'order_id' => $order->id,
+            'event_addon_id' => $this->addonPin->id,
+            'addon_name' => $this->addonPin->name,
+            'quantity' => 3,
+            'unit_price' => 25000,
+            'total_price' => 75000,
+        ]);
+
+        $this->artisan('jelatix:release-expired-orders')->assertSuccessful();
+
+        $this->assertSame('expired', $order->fresh()->status);
+        $this->assertSame(2, (int) $this->addonPin->fresh()->allocated_stock);
+    }
 }

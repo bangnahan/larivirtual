@@ -77,6 +77,7 @@
         @endif
 
         @php
+            $isRegistrationOpen = $event->isRegistrationOpen();
             $initialQuantities = [];
             $prices = [];
             $quotas = [];
@@ -164,18 +165,18 @@
                     <div class="w-full h-56 sm:h-72 md:h-84 overflow-hidden relative border-b border-slate-700/40 bg-slate-900">
                         <img src="{{ asset('storage/' . $event->banner_path) }}" alt="{{ $event->title }}" class="w-full h-full object-cover">
                         <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/30 to-black/20"></div>
-                        <div class="absolute top-4 left-4 sm:top-6 sm:left-6 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-orange-600 text-white text-xs font-bold shadow-lg">
-                            <span class="inline-block w-2 h-2 rounded-full bg-white animate-pulse"></span>
-                            <span>REGISTRASI RESMI DIBUKA</span>
+                        <div class="absolute top-4 left-4 sm:top-6 sm:left-6 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full {{ $isRegistrationOpen ? 'bg-orange-600' : 'bg-slate-700' }} text-white text-xs font-bold uppercase shadow-lg">
+                            <span class="inline-block w-2 h-2 rounded-full bg-white {{ $isRegistrationOpen ? 'animate-pulse' : '' }}"></span>
+                            <span>{{ $event->registrationStatusLabel() }}</span>
                         </div>
                     </div>
                 @endif
 
                 <div class="p-6 sm:p-8 lg:p-10">
                     @if(!$event->banner_path)
-                        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-orange-500/20 border border-orange-500/30 text-orange-300 text-xs font-semibold mb-4">
-                            <span class="inline-block w-2 h-2 rounded-full bg-orange-400 animate-pulse"></span>
-                            <span>REGISTRASI RESMI DIBUKA</span>
+                        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full {{ $isRegistrationOpen ? 'bg-orange-500/20 border-orange-500/30 text-orange-300' : 'bg-white/10 border-white/20 text-slate-300' }} border text-xs font-semibold uppercase mb-4">
+                            <span class="inline-block w-2 h-2 rounded-full {{ $isRegistrationOpen ? 'bg-orange-400 animate-pulse' : 'bg-slate-400' }}"></span>
+                            <span>{{ $event->registrationStatusLabel() }}</span>
                         </div>
                     @endif
                     <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight mb-3 leading-tight">{{ $event->title }}</h1>
@@ -359,7 +360,11 @@
 
                             <!-- Quantity Stepper -->
                             <div class="flex items-center justify-between md:justify-end gap-3 pt-4 md:pt-0 border-t md:border-t-0 border-slate-100">
-                                @if(!$isSoldOut)
+                                @if(!$isRegistrationOpen)
+                                    <span class="text-xs font-bold text-slate-500 bg-slate-100 px-3.5 py-2 rounded-xl border border-slate-200">
+                                        {{ $event->registrationStatusLabel() }}
+                                    </span>
+                                @elseif(!$isSoldOut)
                                     <div class="flex items-center rounded-xl border border-slate-300 bg-slate-50 overflow-hidden shadow-inner">
                                         <button type="button" @click="changeQty('{{ $category->id }}', -1)" class="w-11 h-11 flex items-center justify-center text-slate-600 hover:bg-slate-200 active:bg-slate-300 font-black text-xl transition select-none cursor-pointer">
                                             &minus;
@@ -471,7 +476,9 @@
                                             @endif
                                         </span>
 
-                                        @if(!$isAddonSoldOut)
+                                        @if(!$isRegistrationOpen)
+                                            <span class="text-slate-400 font-medium">Tidak tersedia</span>
+                                        @elseif(!$isAddonSoldOut)
                                             <div class="flex items-center rounded-xl border border-slate-300 bg-slate-50 overflow-hidden shadow-inner">
                                                 <button type="button" @click="changeAddonQty('{{ $addon->id }}', -1)" class="w-9 h-9 flex items-center justify-center text-slate-600 hover:bg-slate-200 active:bg-slate-300 font-black text-lg transition select-none cursor-pointer">
                                                     &minus;
@@ -500,6 +507,7 @@
 
                 <!-- Sticky Floating Bottom Summary -->
                 <div class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200/80 px-4 py-4 sm:py-5 z-40 shadow-[0_-8px_30px_rgba(0,0,0,0.08)]">
+                    @if($isRegistrationOpen)
                     <div class="max-w-4xl mx-auto flex items-center justify-between gap-4">
                         <div>
                             <div class="text-xs text-slate-500 font-medium">Total Pembelian:</div>
@@ -519,6 +527,14 @@
                             <span>&rarr;</span>
                         </button>
                     </div>
+                    @else
+                    <div class="max-w-4xl mx-auto flex items-center justify-between gap-4">
+                        <div class="text-sm sm:text-base font-bold text-slate-700">{{ $event->registrationStatusLabel() }}</div>
+                        <a href="{{ route('home') }}#events" class="px-5 sm:px-8 py-3 rounded-xl font-bold text-sm border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+                            Lihat Event Lain
+                        </a>
+                    </div>
+                    @endif
                 </div>
             </form>
         </div>

@@ -66,4 +66,9 @@ class SiteSettingsTest extends TestCase
         $response->assertStatus(200);
         $response->assertDontSee('FLASH_TEST_BADGE');
     }
+
+    public function test_legacy_ticket_url_redirects_to_ticket_check_page(): void
+    {
+        $this->get('/ticket')->assertRedirect('/cek-tiket');
+    }
 }

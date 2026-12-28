@@ -398,8 +398,8 @@
                             <img src="{{ $featuredBanner }}" alt="{{ $featuredEvent->title }}" class="w-full h-full object-cover">
                             <div class="absolute inset-0 bg-gradient-to-t from-brand-purple-950 via-brand-purple-950/40 to-transparent lg:hidden"></div>
                             <div class="absolute top-4 left-4">
-                                <span class="px-3 py-1 rounded-xl bg-brand-orange-500 text-white font-black text-xs uppercase tracking-wider shadow-md">
-                                    Pendaftaran Buka
+                                <span class="px-3 py-1 rounded-xl {{ $featuredEvent->isRegistrationOpen() ? 'bg-brand-orange-500' : 'bg-slate-700' }} text-white font-black text-xs uppercase tracking-wider shadow-md">
+                                    {{ $featuredEvent->registrationStatusLabel() }}
                                 </span>
                             </div>
                         </div>
@@ -464,10 +464,12 @@
 
                             <!-- Buttons -->
                             <div class="pt-8 flex flex-col sm:flex-row items-center gap-3">
+                                @if($featuredEvent->isRegistrationOpen())
                                 <a href="{{ route('public.register.show', $featuredEvent->slug) }}" class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-brand-orange-500 to-brand-orange-600 hover:from-brand-orange-400 hover:to-brand-orange-500 text-white font-extrabold text-sm shadow-lg shadow-brand-orange-600/30 active:scale-95 transition text-center flex items-center justify-center gap-2">
                                     <span>Daftar Event Ini Sekarang</span>
                                     <span>&rarr;</span>
                                 </a>
+                                @endif
                                 @if($featuredEvent->slug === 'bhinneka')
                                     <a href="{{ route('landing.bhinneka') }}" class="w-full sm:w-auto px-6 py-3.5 rounded-xl border border-brand-purple-700 bg-brand-purple-950/60 hover:bg-brand-purple-800 text-slate-200 text-sm font-bold transition text-center">
                                         Lihat Detail &amp; Race Pack
@@ -529,15 +531,9 @@
                                     
                                     <!-- Badges -->
                                     <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                                        @if($ev->status === 'published')
-                                            <span class="px-2.5 py-1 rounded-lg bg-brand-orange-500 text-white text-[10px] font-black uppercase tracking-wider shadow">
-                                                Buka Pendaftaran
-                                            </span>
-                                        @elseif($ev->status === 'registration_closed')
-                                            <span class="px-2.5 py-1 rounded-lg bg-slate-700 text-slate-200 text-[10px] font-bold uppercase tracking-wider shadow">
-                                                Ditutup
-                                            </span>
-                                        @endif
+                                        <span class="px-2.5 py-1 rounded-lg {{ $ev->isRegistrationOpen() ? 'bg-brand-orange-500 text-white' : 'bg-slate-700 text-slate-200' }} text-[10px] font-black uppercase tracking-wider shadow">
+                                            {{ $ev->registrationStatusLabel() }}
+                                        </span>
 
                                         @if($distances)
                                             <span class="px-2.5 py-1 rounded-lg bg-brand-purple-900/90 text-brand-orange-300 border border-brand-purple-700 text-[10px] font-extrabold backdrop-blur-xs">
@@ -582,7 +578,7 @@
                                         </div>
 
                                         <a href="{{ route('public.register.show', $ev->slug) }}" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-brand-orange-500 to-brand-orange-600 hover:from-brand-orange-400 hover:to-brand-orange-500 text-white text-xs font-black shadow-md shadow-brand-orange-600/30 active:scale-95 transition flex items-center gap-1.5">
-                                            <span>Daftar</span>
+                                            <span>{{ $ev->isRegistrationOpen() ? 'Daftar' : 'Lihat Detail' }}</span>
                                             <span>&rarr;</span>
                                         </a>
                                     </div>
