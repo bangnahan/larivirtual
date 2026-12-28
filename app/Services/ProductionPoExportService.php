@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\Event;
+use App\Models\EventAddon;
 use App\Models\OrderAddon;
 use App\Models\Participant;
+use Illuminate\Database\Eloquent\Collection;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProductionPoExportService
@@ -28,13 +30,7 @@ class ProductionPoExportService
             fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
 
             // Ambil seluruh peserta dengan order lunas (paid)
-            $participants = Participant::with(['order.shippingAddress', 'order.addons', 'category', 'jerseySize'])
-                ->whereHas('order', function ($q) use ($event) {
-                    $q->where('event_id', $event->id)
-                        ->where('status', 'paid');
-                })
-                ->orderBy('bib_number', 'asc')
-                ->get();
+            $participants = $this->paidParticipants($event);
 
             // Konsolidasi ukuran jersey agar tidak ada baris ganda di PO vendor
             $rawJerseySizes = $event->jerseySizes()->orderBy('id', 'asc')->get();
@@ -52,42 +48,13 @@ class ProductionPoExportService
                 }
             }
 
-            // 1. Hitung total medali per kategori
-            $medalCountsByCategory = [];
-            $totalMedals = 0;
-
-            // 2. Hitung matriks Jersey Event: [size_name][jersey_type] => count
-            $eventJerseyMatrix = [];
-            $totalEventJerseys = 0;
-
-            // 3. Hitung matriks Jersey Finisher: [size_name][jersey_type] => count
-            $finisherJerseyMatrix = [];
-            $totalFinisherJerseys = 0;
-
-            foreach ($participants as $p) {
-                $category = $p->category;
-                $sizeName = $p->jerseySize ? strtoupper(trim((string) $p->jerseySize->size_name)) : 'no_size';
-                $type = $p->jersey_type ?: 'short';
-
-                // Medali
-                if ($p->getsMedal()) {
-                    $catName = $category ? $category->name : 'Unassigned';
-                    $medalCountsByCategory[$catName] = ($medalCountsByCategory[$catName] ?? 0) + 1;
-                    $totalMedals++;
-                }
-
-                // Jersey Event
-                if ($p->getsEventJersey()) {
-                    $eventJerseyMatrix[$sizeName][$type] = ($eventJerseyMatrix[$sizeName][$type] ?? 0) + 1;
-                    $totalEventJerseys++;
-                }
-
-                // Jersey Finisher
-                if ($p->getsFinisherJersey()) {
-                    $finisherJerseyMatrix[$sizeName][$type] = ($finisherJerseyMatrix[$sizeName][$type] ?? 0) + 1;
-                    $totalFinisherJerseys++;
-                }
-            }
+            $counts = $this->countProduction($participants);
+            $medalCountsByCategory = $counts['medals'];
+            $eventJerseyMatrix = $counts['event_jerseys'];
+            $finisherJerseyMatrix = $counts['finisher_jerseys'];
+            $totalMedals = array_sum($medalCountsByCategory);
+            $totalEventJerseys = array_sum(array_map(array_sum(...), $eventJerseyMatrix));
+            $totalFinisherJerseys = array_sum(array_map(array_sum(...), $finisherJerseyMatrix));
 
             // Masukkan size jika ada yang dipilih peserta tapi belum tercatat di template master
             foreach (array_unique(array_merge(array_keys($eventJerseyMatrix), array_keys($finisherJerseyMatrix))) as $name) {
@@ -129,30 +96,8 @@ class ProductionPoExportService
             });
 
             // Hitung Add-ons jika ada
-            $addonsData = [];
-            $eventAddons = $event->addons()->orderBy('sort_order', 'asc')->get();
-            $totalAddonsQty = 0;
-
-            if ($eventAddons->isNotEmpty()) {
-                $addonCounts = OrderAddon::query()
-                    ->join('orders', 'order_addons.order_id', '=', 'orders.id')
-                    ->where('orders.event_id', $event->id)
-                    ->where('orders.status', 'paid')
-                    ->selectRaw('order_addons.event_addon_id, sum(order_addons.quantity) as total_qty')
-                    ->groupBy('order_addons.event_addon_id')
-                    ->pluck('total_qty', 'event_addon_id')
-                    ->toArray();
-
-                foreach ($eventAddons as $addon) {
-                    $qty = (int) ($addonCounts[$addon->id] ?? 0);
-                    $totalAddonsQty += $qty;
-                    $addonsData[] = [
-                        'name' => $addon->name,
-                        'price' => $addon->price,
-                        'paid_qty' => $qty,
-                    ];
-                }
-            }
+            $addonsData = $this->countAddons($event);
+            $totalAddonsQty = array_sum(array_column($addonsData, 'paid_qty'));
 
             // ==========================================
             // HEADER DOKUMEN
@@ -434,5 +379,74 @@ class ProductionPoExportService
 
             fclose($handle);
         }, $filename, $headers);
+    }
+
+    /**
+     * Seluruh peserta dengan order lunas, yaitu dasar hitungan produksi
+     *
+     * @return Collection<int, Participant>
+     */
+    public function paidParticipants(Event $event): Collection
+    {
+        return Participant::with(['order.shippingAddress', 'order.addons', 'category', 'jerseySize'])
+            ->whereHas('order', function ($q) use ($event) {
+                $q->where('event_id', $event->id)
+                    ->where('status', 'paid');
+            })
+            ->orderBy('bib_number', 'asc')
+            ->get();
+    }
+
+    /**
+     * Hitung kebutuhan medali per kategori dan jersey per ukuran & model lengan
+     *
+     * @param  Collection<int, Participant>  $participants
+     * @return array{medals: array<string, int>, event_jerseys: array<string, array<string, int>>, finisher_jerseys: array<string, array<string, int>>}
+     */
+    public function countProduction(Collection $participants): array
+    {
+        $counts = ['medals' => [], 'event_jerseys' => [], 'finisher_jerseys' => []];
+
+        foreach ($participants as $p) {
+            $sizeName = $p->jerseySize ? strtoupper(trim((string) $p->jerseySize->size_name)) : 'no_size';
+            $type = $p->jersey_type ?: 'short';
+
+            if ($p->getsMedal()) {
+                $catName = $p->category->name;
+                $counts['medals'][$catName] = ($counts['medals'][$catName] ?? 0) + 1;
+            }
+
+            if ($p->getsEventJersey()) {
+                $counts['event_jerseys'][$sizeName][$type] = ($counts['event_jerseys'][$sizeName][$type] ?? 0) + 1;
+            }
+
+            if ($p->getsFinisherJersey()) {
+                $counts['finisher_jerseys'][$sizeName][$type] = ($counts['finisher_jerseys'][$sizeName][$type] ?? 0) + 1;
+            }
+        }
+
+        return $counts;
+    }
+
+    /**
+     * Hitung add-on terjual dari order lunas
+     *
+     * @return list<array{name: string, price: string, paid_qty: int}>
+     */
+    public function countAddons(Event $event): array
+    {
+        $paidQuantities = OrderAddon::query()
+            ->join('orders', 'order_addons.order_id', '=', 'orders.id')
+            ->where('orders.event_id', $event->id)
+            ->where('orders.status', 'paid')
+            ->selectRaw('order_addons.event_addon_id, sum(order_addons.quantity) as total_qty')
+            ->groupBy('order_addons.event_addon_id')
+            ->pluck('total_qty', 'event_addon_id');
+
+        return $event->addons()->get()->map(fn (EventAddon $addon): array => [
+            'name' => $addon->name,
+            'price' => $addon->price,
+            'paid_qty' => (int) ($paidQuantities[$addon->id] ?? 0),
+        ])->all();
     }
 }

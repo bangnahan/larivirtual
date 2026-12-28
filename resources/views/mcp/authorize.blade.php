@@ -22,6 +22,7 @@
     <ul>
         <li>Bisa membuat, mengubah, dan menayangkan event.</li>
         <li>Bisa mengubah bar pengumuman beranda.</li>
+        <li>Bisa melihat ringkasan penjualan, rekap produksi, dan status pesanan.</li>
         <li>Tidak bisa melihat data pribadi peserta, mengubah pembayaran, atau menghapus event.</li>
     </ul>
     <p class="muted">Setujui hanya jika Anda sendiri yang baru saja memulai sambungan ini. Akses bisa dicabut di panel admin, menu Koneksi Claude.</p>

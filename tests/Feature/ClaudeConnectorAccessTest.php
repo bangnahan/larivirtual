@@ -57,7 +57,7 @@ class ClaudeConnectorAccessTest extends TestCase
 
         $tokens = $this->connect($superadmin, $clientId);
 
-        $this->listTools($tokens['access_token'])->assertOk()->assertJsonCount(11, 'result.tools');
+        $this->listTools($tokens['access_token'])->assertOk()->assertJsonCount(14, 'result.tools');
 
         Livewire::actingAs($superadmin)->test(ClaudeConnectionPage::class)
             ->assertSee('Claude Uji')
