@@ -615,7 +615,7 @@
 
             <!-- Dynamic or Fallback Packages Grid -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 items-stretch max-w-5xl mx-auto">
-                @if($event->categories && $event->categories->count() > 0)
+                @if($event?->categories?->isNotEmpty())
                     @foreach($event->categories as $category)
                         <div class="bg-slate-900 border {{ $loop->first ? 'border-red-500 shadow-2xl shadow-red-950/60' : 'border-slate-800' }} rounded-3xl p-6 sm:p-8 flex flex-col justify-between relative group hover:border-slate-700 transition">
                             @if($loop->first)

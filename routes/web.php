@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\EventPreviewController;
+use App\Http\Controllers\EventImageUploadController;
 use App\Http\Controllers\PublicLandingPageController;
 use App\Http\Controllers\PublicLeaderboardController;
 use App\Http\Controllers\PublicRegistrationController;
@@ -42,3 +43,9 @@ Route::get('/events/{slug}/leaderboard', [PublicLeaderboardController::class, 's
 
 // Admin & Organizer: Pratinjau Desain E-BIB
 Route::get('/events/{event}/preview-ebib', [EventPreviewController::class, 'previewEbib'])->name('admin.events.preview_ebib');
+
+// Unggah gambar event lewat tautan bertanda tangan dari konektor Claude
+Route::middleware(['signed', 'throttle:30,1'])->group(function (): void {
+    Route::get('/unggah-gambar/{event}/{jenis}', [EventImageUploadController::class, 'show'])->name('mcp.upload.show');
+    Route::post('/unggah-gambar/{event}/{jenis}', [EventImageUploadController::class, 'store'])->name('mcp.upload.store');
+});

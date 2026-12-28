@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -335,6 +336,27 @@ class Event extends Model
     public function participants(): HasManyThrough
     {
         return $this->hasManyThrough(Participant::class, EventCategory::class);
+    }
+
+    /**
+     * Batasi ke event yang boleh dibuka pengunjung. Event draf hanya terlihat oleh
+     * admin dan penyelenggaranya sendiri sebagai pratinjau.
+     *
+     * @param  Builder<Event>  $query
+     */
+    public function scopeVisibleTo(Builder $query, ?User $user): void
+    {
+        if ($user?->is_active && ($user->isSuperAdmin() || $user->role === 'admin')) {
+            return;
+        }
+
+        $query->where(function (Builder $query) use ($user): void {
+            $query->where('status', '!=', 'draft');
+
+            if ($user?->is_active && $user->isOrganizer() && $user->organizer_id !== null) {
+                $query->orWhere('organizer_id', $user->organizer_id);
+            }
+        });
     }
 
     public function isRegistrationOpen(): bool

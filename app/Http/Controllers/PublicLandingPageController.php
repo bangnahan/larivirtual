@@ -13,7 +13,7 @@ class PublicLandingPageController extends Controller
      */
     public function bhinneka(): View
     {
-        $event = Event::where('slug', 'bhinneka')
+        $event = Event::visibleTo(null)->where('slug', 'bhinneka')
             ->with([
                 'categories' => fn ($q) => $q->where('is_active', true)->orderBy('normal_price', 'desc'),
                 'addons',
@@ -24,7 +24,7 @@ class PublicLandingPageController extends Controller
 
         // Fallback jika event belum di-seed
         if (! $event) {
-            $event = Event::where('slug', 'like', '%bhinneka%')->first()
+            $event = Event::visibleTo(null)->where('slug', 'like', '%bhinneka%')->first()
                 ?? Event::where('status', 'published')->first();
         }
 
@@ -47,7 +47,7 @@ class PublicLandingPageController extends Controller
                 'organizer',
             ])
             ->first()
-            ?? Event::where('is_featured', true)
+            ?? Event::visibleTo(null)->where('is_featured', true)
                 ->with([
                     'categories' => fn ($q) => $q->where('is_active', true)->orderBy('normal_price', 'desc'),
                     'addons',
@@ -55,7 +55,7 @@ class PublicLandingPageController extends Controller
                     'organizer',
                 ])
                 ->first()
-            ?? Event::where('slug', 'bhinneka')
+            ?? Event::visibleTo(null)->where('slug', 'bhinneka')
                 ->with([
                     'categories' => fn ($q) => $q->where('is_active', true)->orderBy('normal_price', 'desc'),
                     'addons',

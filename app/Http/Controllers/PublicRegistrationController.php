@@ -38,7 +38,7 @@ class PublicRegistrationController extends Controller
      */
     public function show(string $slug)
     {
-        $event = Event::where('slug', $slug)
+        $event = Event::visibleTo(auth()->user())->where('slug', $slug)
             ->with([
                 'categories' => fn ($q) => $q->where('is_active', true)->orderBy('distance_km', 'asc'),
                 'addons' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order'),
@@ -54,7 +54,7 @@ class PublicRegistrationController extends Controller
      */
     public function showParticipants(Request $request, string $slug)
     {
-        $event = Event::where('slug', $slug)
+        $event = Event::visibleTo(auth()->user())->where('slug', $slug)
             ->with([
                 'categories' => fn ($q) => $q->where('is_active', true)->orderBy('distance_km', 'asc'),
                 'jerseySizes',
@@ -200,7 +200,7 @@ class PublicRegistrationController extends Controller
      */
     public function checkout(Request $request, string $slug): RedirectResponse
     {
-        $event = Event::where('slug', $slug)->firstOrFail();
+        $event = Event::visibleTo(auth()->user())->where('slug', $slug)->firstOrFail();
 
         if (! $event->isRegistrationOpen()) {
             return redirect()->route('public.register.show', $slug)

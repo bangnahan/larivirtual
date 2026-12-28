@@ -14,7 +14,7 @@ class PublicLeaderboardController extends Controller
      */
     public function show(string $slug, Request $request): View
     {
-        $event = Event::where('slug', $slug)
+        $event = Event::visibleTo(auth()->user())->where('slug', $slug)
             ->with(['categories' => fn ($q) => $q->where('is_active', true)])
             ->firstOrFail();
 
