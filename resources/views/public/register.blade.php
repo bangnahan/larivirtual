@@ -247,6 +247,8 @@
                 </div>
             </div>
 
+            @includeWhen($event->isWaitingForRegistration(), 'public.partials.registration-countdown')
+
             <!-- Form Submission to Step 2 -->
             <form action="{{ route('public.register.participants', $event->slug) }}" method="POST">
                 @csrf

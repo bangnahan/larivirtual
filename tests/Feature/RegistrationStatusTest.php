@@ -45,6 +45,32 @@ class RegistrationStatusTest extends TestCase
         $homePage->assertSee('Pendaftaran Dibuka')->assertSee('Daftar Event Ini Sekarang');
     }
 
+    public function test_ticket_page_counts_down_until_registration_opens_then_shows_the_ticket_selection(): void
+    {
+        $this->travelTo('2026-12-31 20:00:00');
+        $event = $this->createEvent('published', 1, 10);
+        $event->update(['registration_open_date' => '2027-01-01 00:01:00']);
+        $url = route('public.register.show', $event->slug);
+
+        $this->get($url)
+            ->assertSee('id="registration-countdown"', false)
+            ->assertSee('Jumat, 1 Januari 2027 pukul 00.01 WIB')
+            ->assertDontSee('Isi Data Peserta');
+
+        $this->travelTo('2027-01-01 00:01:00');
+
+        $this->get($url)
+            ->assertDontSee('registration-countdown')
+            ->assertSee('Isi Data Peserta');
+    }
+
+    public function test_closed_registration_has_no_countdown(): void
+    {
+        $event = $this->createEvent('published', -10, -1);
+
+        $this->get(route('public.register.show', $event->slug))->assertDontSee('registration-countdown');
+    }
+
     private function createEvent(string $status, int $opensInDays, int $closesInDays): Event
     {
         $organizer = Organizer::create([

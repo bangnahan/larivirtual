@@ -378,13 +378,18 @@ class Event extends Model
         return true;
     }
 
+    public function isWaitingForRegistration(): bool
+    {
+        return $this->status === 'published' && (bool) $this->registration_open_date?->isFuture();
+    }
+
     public function registrationStatusLabel(): string
     {
         if ($this->isRegistrationOpen()) {
             return 'Pendaftaran Dibuka';
         }
 
-        if ($this->status === 'published' && $this->registration_open_date?->isFuture()) {
+        if ($this->isWaitingForRegistration()) {
             return 'Pendaftaran Segera Dibuka';
         }
 
