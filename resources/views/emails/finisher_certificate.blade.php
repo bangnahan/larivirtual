@@ -48,7 +48,7 @@
                 </tr>
                 <tr>
                     <td class="stat-label">Total Durasi Lari</td>
-                    <td class="stat-value">{{ gmdate('H:i:s', (int) $participant->total_duration_seconds) }}</td>
+                    <td class="stat-value">{{ \App\Support\Duration::format($participant->total_duration_seconds) }}</td>
                 </tr>
                 <tr>
                     <td class="stat-label">Tanggal Selesai</td>

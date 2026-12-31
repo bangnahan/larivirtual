@@ -134,7 +134,7 @@
                     @if(!$participant->isFinisher())
                         <div class="flex justify-between text-xs text-slate-500 mt-3 pt-2 border-t border-slate-200/60 font-medium">
                             <span>Sisa Jarak: <strong class="text-slate-800">{{ number_format($participant->remainingDistance(), 2) }} KM</strong></span>
-                            <span>Total Durasi: <strong class="text-slate-800 font-mono">{{ gmdate('H:i:s', (int) $participant->total_duration_seconds) }}</strong></span>
+                            <span>Total Durasi: <strong class="text-slate-800 font-mono">{{ \App\Support\Duration::format($participant->total_duration_seconds) }}</strong></span>
                         </div>
                     @endif
                 </div>
@@ -318,7 +318,7 @@
                                     <tr class="hover:bg-slate-50/80 transition">
                                         <td class="py-3 px-3 font-semibold text-slate-700">{{ $sub->activity_date->format('d M Y') }}</td>
                                         <td class="py-3 px-3 font-bold font-mono text-orange-600">{{ number_format((float) $sub->distance_km, 2) }} KM</td>
-                                        <td class="py-3 px-3 font-mono text-slate-600">{{ gmdate('H:i:s', (int) $sub->duration_seconds) }}</td>
+                                        <td class="py-3 px-3 font-mono text-slate-600">{{ \App\Support\Duration::format($sub->duration_seconds) }}</td>
                                         <td class="py-3 px-3 font-mono text-slate-500">{{ $sub->calculated_pace ? number_format((float) $sub->calculated_pace, 2) . " '/km" : '-' }}</td>
                                         <td class="py-3 px-3 text-right space-x-1">
                                             @if($sub->proof_image_path)

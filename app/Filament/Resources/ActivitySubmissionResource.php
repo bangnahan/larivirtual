@@ -6,6 +6,7 @@ use App\Filament\Resources\ActivitySubmissionResource\Pages;
 use App\Jobs\SendCertificateEmailJob;
 use App\Models\ActivitySubmission;
 use App\Services\CertificatePdfService;
+use App\Support\Duration;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
@@ -68,7 +69,7 @@ class ActivitySubmissionResource extends Resource
                         Forms\Components\TextInput::make('duration_seconds')
                             ->label('Durasi Waktu Lari (Detik)')
                             ->numeric()
-                            ->helperText(fn (?int $state) => $state ? 'Format: '.gmdate('H:i:s', $state) : null)
+                            ->helperText(fn (?int $state) => $state ? 'Format: '.Duration::format($state) : null)
                             ->required(),
                         Forms\Components\TextInput::make('calculated_pace')
                             ->label('Pace Rata-rata (Menit/KM)')
@@ -144,7 +145,7 @@ class ActivitySubmissionResource extends Resource
 
                 Tables\Columns\TextColumn::make('duration_seconds')
                     ->label('Durasi')
-                    ->formatStateUsing(fn ($state) => gmdate('H:i:s', (int) $state)),
+                    ->formatStateUsing(fn ($state) => Duration::format($state)),
 
                 Tables\Columns\TextColumn::make('calculated_pace')
                     ->label('Pace')

@@ -294,7 +294,7 @@
                     </td>
                     <td>
                         <div class="stat-lbl">TOTAL DURASI</div>
-                        <div class="stat-val">{{ gmdate('H:i:s', (int) $participant->total_duration_seconds) }}</div>
+                        <div class="stat-val">{{ \App\Support\Duration::format($participant->total_duration_seconds) }}</div>
                     </td>
                     <td>
                         <div class="stat-lbl">TANGGAL SELESAI</div>

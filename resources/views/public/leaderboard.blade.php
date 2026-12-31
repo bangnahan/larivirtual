@@ -121,7 +121,7 @@
                                     {{ number_format((float) $p->total_distance_km, 2) }} KM
                                 </td>
                                 <td class="py-3.5 px-4 font-mono text-slate-600">
-                                    {{ gmdate('H:i:s', (int) $p->total_duration_seconds) }}
+                                    {{ \App\Support\Duration::format($p->total_duration_seconds) }}
                                 </td>
                                 <td class="py-3.5 px-4 text-right">
                                     @if($p->isFinisher())
