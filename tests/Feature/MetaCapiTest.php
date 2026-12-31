@@ -13,6 +13,8 @@ use App\Models\OrderShippingAddress;
 use App\Models\Organizer;
 use App\Models\Participant;
 use App\Services\MetaCapiService;
+use App\Services\TripayService;
+use Exception;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -371,5 +373,33 @@ class MetaCapiTest extends TestCase
                 && $data['test_event_code'] === 'TEST99881'
                 && $data['data'][0]['event_name'] === 'TestEvent';
         });
+    }
+
+    public function test_checkout_stores_meta_browser_cookies_on_the_order(): void
+    {
+        // Cookie Meta dibuat JavaScript, jadi tidak terenkripsi oleh Laravel.
+        $this->mock(TripayService::class)
+            ->shouldReceive('createTransaction')
+            ->andThrow(new Exception('Tripay tidak dipakai di tes ini'));
+
+        $this->withUnencryptedCookies(['_fbp' => 'fb.1.168923456.12345', '_fbc' => 'fb.1.168923456.AbCdEfGh123'])
+            ->post(route('public.register.checkout', $this->event->slug), [
+                'buyer_name' => 'Budi Runner',
+                'buyer_email' => 'budi@example.test',
+                'buyer_phone' => '08123456789',
+                'payment_method' => 'BCAVA',
+                'waiver_accepted' => '1',
+                'participants' => [[
+                    'category_id' => $this->category10k->id,
+                    'jersey_size_id' => $this->jerseyM->id,
+                    'jersey_type' => 'short',
+                    'bib_name' => 'BUDI',
+                    'gender' => 'male',
+                ]],
+            ]);
+
+        $order = Order::sole();
+        $this->assertSame('fb.1.168923456.12345', $order->fbp);
+        $this->assertSame('fb.1.168923456.AbCdEfGh123', $order->fbc);
     }
 }

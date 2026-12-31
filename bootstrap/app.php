@@ -18,6 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'unggah-gambar/*', // diamankan oleh tanda tangan URL
         ]);
 
+        // Dibuat oleh Meta Pixel di browser; tanpa pengecualian ini nilainya terbaca kosong dan tidak ikut terkirim ke CAPI.
+        $middleware->encryptCookies(except: ['_fbp', '_fbc']);
+
         $middleware->redirectGuestsTo(fn (Request $request): string => route('filament.admin.auth.login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
